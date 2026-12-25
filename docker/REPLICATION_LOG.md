@@ -90,7 +90,7 @@ Why this is no evidence against Table I:
 
 | Maneuver | How | Within 10° | Angle error |
 | --- | --- | --- | --- |
-| recorded JSON | simulated-time clock, 60 frames/s | 10/10 in each of 4 sessions | mostly 6.39° (4.56° to 6.39°) |
+| recorded JSON | simulated-time clock, 60 frames/s | 10/10 in each of 5 sessions | mostly 6.39° (4.56° to 8.88°) |
 | recorded JSON | repaired `drive.py`, asynchronous, about 60 frames/s | 6/6 | 4.1° to 6.9° |
 | recorded JSON | the same, second session | 3/3 | 4.8° to 6.5° |
 | recorded JSON | repaired `drive.py --sync` (command of the README) | 0/5 in two sessions | 31.7° to 156.2° |
@@ -144,6 +144,7 @@ The tables for frame rate and random draws come from `docker/demo/jturn_sim.py` 
 - **Not tested:** the LLM agents themselves, single against multi agent (Fig. 4), sedan against sports coupe (Table II, Fig. 5) and learning over batches (Fig. 6). The code allows only the Dodge Charger 2020.
 - **Findings in the released code:**
   - `maneuvers.py:199` calls `current_angular_velocity()`, which CARLA does not have (sources of 0.9.13 to 0.9.16 checked). The line came in on 19 July 2025, together with the column `yaw_rate`. The logs of 28/29 July do contain yaw rates, so the authors probably ran a different local version (not confirmed).
+  - The commands `python -m maneuvergpt.carla...` of the README stop with `No module named` (`maneuvergpt` after `uv sync`, `common` when started from `src`). Starting the files by their path, as in the answer to issue #1, works.
   - `maneuvers.py --mode offline` gives a `carla.World` to `JTurnManeuver`, which needs an object with `.player`: `'World' object has no attribute 'player'`, repeated without end. It also asks for Redis. With this name supplied from outside, the maneuver stays in phase 1 at 0.00 s (1468 steps), because the loop passes the same `current_time` at every step. The same file does run through `redis-cli -x rpush maneuver_queue < file.json` and `drive.py --mode online`.
   - `drive.py --sync` advances 0.05 s per frame at up to 60 frames/s while the phases use the wall clock: about 3 simulated seconds per maneuver second (measured 2.9 to 3.1). The README has `--sync`; `args.txt` and the authors' answer in issue #1 do not, and without it the maneuver works.
   - `success_metrics.py`, `s_m.py` and `angle_plots.py` take the heading from the column `pitch`. That was right until commit `f0999d9` (19 July 2025) put yaw and pitch in their own columns. Run on the 99 logs (`s_m.py` and `angle_plots.py` with the Firefox export replaced by a stub), `s_m.py` prints an angle error of 180°, and `success_metrics.py` finds a heading change of 0.02° on average. For logs recorded before that commit the scripts are right.
